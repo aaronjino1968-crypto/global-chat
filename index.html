@@ -7,14 +7,14 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<link rel="manifest" href="manifest.json?v=2.0">
+<link rel="manifest" href="manifest.json?v=2.1">
 <meta name="theme-color" content="#070b1a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Global Chat">
-<link rel="icon" href="icon.png?v=2.0">
-<link rel="apple-touch-icon" href="icon.png?v=2.0">
+<link rel="icon" href="icon.png?v=2.1">
+<link rel="apple-touch-icon" href="icon.png?v=2.1">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -163,7 +163,7 @@ a[href*="netlify"],iframe[src*="netlify"]{display:none!important}
 </div>
 
 <div id="settings" class="page">
-<div class="glass set-item" onclick="installApp()"><span>📱 Install App</span><b id="installLabel">Install ›</b></div>
+<div class="glass set-item" id="installRow" onclick="installApp()"><span>📱 Install App</span><b id="installLabel">Install ›</b></div>
 <div class="glass set-item" onclick="toggleSetting(this,'notif')"><span>🔔 Notifications</span><div class="toggle on" id="toggle-notif"></div></div>
 <div class="glass set-item" onclick="toggleDark()"><span>🌙 Dark / Light Mode</span><b id="darkLabel">Dark ›</b></div>
 <div class="glass set-item" onclick="toggleSetting(this,'showOnline')"><span>👁️ Show Online Status</span><div class="toggle on" id="toggle-showOnline"></div></div>
@@ -179,12 +179,12 @@ a[href*="netlify"],iframe[src*="netlify"]{display:none!important}
 <div class="glass set-item" onclick="shareApp()"><span>📤 Share App</span><b>›</b></div>
 <div class="glass set-item" onclick="openAboutPage()"><span>ℹ️ About Global Chat</span><b>›</b></div>
 <div class="glass set-item" style="color:#f87171" onclick="logout()"><span>🚪 Logout</span><b>›</b></div>
-<p style="text-align:center;font-size:11px;opacity:.5;margin-top:10px">GLOBAL CHAT v2.0 • Made for the World • Auto-Update ON</p>
+<p style="text-align:center;font-size:11px;opacity:.5;margin-top:10px">GLOBAL CHAT v2.1 • Made for the World • Auto-Update ON</p>
 </div>
 
 <div id="aboutPage" class="page">
 <div class="back" onclick="showPage('settings')">← Back to Settings</div>
-<div class="glass" style="padding:22px;text-align:center"><img src="icon.png" style="width:90px;height:90px;border-radius:22px;object-fit:cover"><h2 style="margin-top:8px">GLOBAL CHAT</h2><p style="opacity:.7;font-size:13px;margin-top:6px">One App. Whole World. One Chat.</p><p style="font-size:12px;opacity:.5;margin-top:6px">Version v2.0 - Auto Update</p></div>
+<div class="glass" style="padding:22px;text-align:center"><img src="icon.png" style="width:90px;height:90px;border-radius:22px;object-fit:cover"><h2 style="margin-top:8px">GLOBAL CHAT</h2><p style="opacity:.7;font-size:13px;margin-top:6px">One App. Whole World. One Chat.</p><p style="font-size:12px;opacity:.5;margin-top:6px">Version v2.1 - Auto Update</p></div>
 <div class="glass" style="padding:16px;margin-top:10px"><h3>What is Global Chat?</h3><p style="font-size:13px;opacity:.8;margin-top:8px;line-height:1.6">Chat with people around the world. Make new friends, share photos, and stay connected. Create rooms, add friends by Code or QR, and chat in real-time.</p></div>
 <div class="glass" style="padding:16px;margin-top:10px"><h3>✨ Features</h3><p style="font-size:13px;opacity:.8;margin-top:8px;line-height:1.8">✅ Global Chat Rooms<br>✅ Profile + QR Share<br>✅ Reply, React, Edit, Delete<br>✅ Seen Ticks ✓✓<br>✅ Block / Unblock<br>✅ 20 Badges & Levels<br>✅ Dark Mode<br>✅ Auto-Update - No Reinstall Needed</p></div>
 <div class="glass" style="padding:16px;margin-top:10px;text-align:center"><p style="font-size:13px">Made by <b>Aaron</b> in Kerala, India 🇮🇳</p><p style="font-size:11px;opacity:.5;margin-top:6px">© 2026 Global Chat. All rights reserved.</p><button class="btn-premium" style="margin-top:12px" onclick="rateApp()">⭐ Rate App</button><button class="btn-glass" onclick="shareApp()">📤 Share App</button><button class="btn-glass" onclick="contactEmail('Suggestion')">📞 Contact Us</button></div>
@@ -423,7 +423,7 @@ function openBlocked(){document.getElementById('blockedModal').classList.add('op
 function closeBlocked(){document.getElementById('blockedModal').classList.remove('open');}
 function unblockUser(i){blocked.splice(i,1);localStorage.setItem('gc_blocked',JSON.stringify(blocked));updateProfileUI();openBlocked();alert('Unblocked ✅');}
 function toggleSetting(el,key){let t=el.querySelector('.toggle');t.classList.toggle('on');let on=t.classList.contains('on');localStorage.setItem('gc_'+key,on?'on':'off');if(key==='showOnline'){showOnline=on;updateProfileUI();}if(key==='readReceipts'){readReceipts=on;renderChat();}if(key==='autoDownload'){autoDownload=on;renderChat();}if(key==='vibration'){vibration=on;}}
-function syncSettingsUI(){['notif','showOnline','readReceipts','autoDownload','vibration','sound'].forEach(k=>{let el=document.getElementById('toggle-'+k);if(el){let v=localStorage.getItem('gc_'+k);let on=v===null?true:v==='on';el.classList.toggle('on',on);}});document.getElementById('privacyLabel').innerText=privacySetting+' ›';}
+function syncSettingsUI(){['notif','showOnline','readReceipts','autoDownload','vibration','sound'].forEach(k=>{let el=document.getElementById('toggle-'+k);if(el){let v=localStorage.getItem('gc_'+k);let on=v===null?true:v==='on';el.classList.toggle('on',on);}});document.getElementById('privacyLabel').innerText=privacySetting+' ›';checkIfInstalled();}
 function openPrivacy(){document.getElementById('privacyModal').classList.add('open');}
 function closePrivacy(){document.getElementById('privacyModal').classList.remove('open');}
 function setPrivacy(v){privacySetting=v;localStorage.setItem('gc_privacy',v);document.getElementById('privacyLabel').innerText=v+' ›';closePrivacy();alert('Privacy Updated ✅ '+v);}
@@ -444,20 +444,26 @@ function logout(){if(confirm('Logout? Your profile will reset to Guest.')){local
 updateProfileUI();applyWallpaper();updateBell();syncSettingsUI();
 </script>
 <script>
-// PWA INSTALL + AUTO-UPDATE FIX - v2.0
-const APP_VERSION = "v2.0";
+// PWA INSTALL + AUTO-UPDATE + HIDE INSTALL IF INSTALLED - v2.1
+const APP_VERSION = "v2.1";
 let deferredPrompt=null;
-// 1. Clear old cache - user never needs to uninstall
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.getRegistrations().then(regs=>{
-    regs.forEach(r=>r.unregister());
-  });
-  // Register fresh with version
-  navigator.serviceWorker.register('sw.js?v='+APP_VERSION).then(reg=>{
-    if(reg.update) reg.update();
-  }).catch(()=>{});
+function isAppInstalled(){ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true || localStorage.getItem('gc_installed')==='yes'; }
+function checkIfInstalled(){
+  let installed = isAppInstalled();
+  let row=document.getElementById('installRow');
+  let banner=document.getElementById('installBanner');
+  if(installed){
+    if(row) row.style.display='none';
+    if(banner) banner.style.display='none';
+  } else {
+    if(row) row.style.display='flex';
+  }
 }
-// 2. Version check - auto reload on new version
+checkIfInstalled();
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistrations().then(regs=>{ regs.forEach(r=>r.unregister()); });
+  navigator.serviceWorker.register('sw.js?v='+APP_VERSION).then(reg=>{ if(reg.update) reg.update(); }).catch(()=>{});
+}
 let savedVer = localStorage.getItem("gc_app_version");
 if(savedVer && savedVer !== APP_VERSION){
   localStorage.setItem("gc_app_version", APP_VERSION);
@@ -465,13 +471,12 @@ if(savedVer && savedVer !== APP_VERSION){
 } else {
   localStorage.setItem("gc_app_version", APP_VERSION);
 }
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;let b=document.getElementById('installBanner');if(b)b.classList.add('show');let l=document.getElementById('installLabel');if(l)l.innerText='Install ›';});
-window.addEventListener('appinstalled',()=>{deferredPrompt=null;let b=document.getElementById('installBanner');if(b)b.classList.remove('show');let l=document.getElementById('installLabel');if(l)l.innerText='Installed ✅';});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e; if(!isAppInstalled()){ let b=document.getElementById('installBanner');if(b)b.classList.add('show'); }});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;localStorage.setItem('gc_installed','yes');checkIfInstalled();});
 function installApp(){
+  if(isAppInstalled()){ alert('App is already installed ✅'); return; }
   if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;});}
-  else{
-    alert('To Install:\n\nChrome → 3 dots ⋮ → Add to Home screen → Install\n\nYour icon will be the GLOBAL CHAT icon you uploaded.');
-  }
+  else{ alert('To Install:\n\nChrome → 3 dots ⋮ → Add to Home screen → Install'); }
 }
 </script>
 <script>
@@ -485,7 +490,6 @@ setInterval(()=>{
 },300);
 </script>
 <script>
-// ===== ONE BY ONE PERMISSION LOGIC =====
 let permSteps = [
   {icon:'🔔', title:'Notifications', desc:'We will notify you when someone sends you a message or mentions you.', type:'notif'},
   {icon:'📷', title:'Camera', desc:'To take a photo and send it in chat, and to change your profile photo.', type:'camera'},
@@ -520,16 +524,8 @@ async function askCurrentPerm(){
   permIndex++;
   showPermStep();
 }
-function skipCurrentPerm(){
-  permIndex++;
-  showPermStep();
-}
-setTimeout(()=>{
-  if(!localStorage.getItem('perm_asked')){
-    permIndex = 0;
-    showPermStep();
-  }
-}, 1200);
+function skipCurrentPerm(){ permIndex++; showPermStep(); }
+setTimeout(()=>{ if(!localStorage.getItem('perm_asked')){ permIndex = 0; showPermStep(); } }, 1200);
 </script>
 </body>
   </html>
