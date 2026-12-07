@@ -1,27 +1,27 @@
 # 🌍 GLOBAL CHAT - Chat With The World
 
-### 👉 CLICK HERE TO OPEN APP - DON'T DOWNLOAD ANYTHING:
+### 👉 TAP HERE TO OPEN & INSTALL APP:
 ## https://aaronjino1968-crypto.github.io/global-chat/
 
-Just click the link above. No need to download files.
+This is an App. Tap link to open, then Install it below.
 
 ---
 
-## 📱 HOW TO INSTALL APP ON YOUR PHONE
+## 📱 HOW TO INSTALL THIS APP ON YOUR PHONE
 
 ### Android (Chrome):
-1. Open the link above in Chrome
+1. Tap the link above - App will open
 2. Tap **3 Dots** on top right
 3. Tap **Add to Home Screen** / **Install App**
 4. Tap **Install**
-5. Done! App icon will be on your Home Screen like WhatsApp
+5. Done! GLOBAL CHAT App icon will be on your Home Screen like WhatsApp
 
 ### iPhone (Safari):
-1. Open the link above in Safari
+1. Tap the link above in Safari
 2. Tap **Share Button** (square + arrow up)
 3. Tap **Add to Home Screen**
 4. Tap **Add**
-5. Done!
+5. Done! App icon will be on your Home Screen
 
 ---
 
