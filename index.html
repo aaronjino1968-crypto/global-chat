@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLOBAL CHAT</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#070b1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Global Chat">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#070b1a;color:#fff;min-height:100vh;overflow-x:hidden}
+body.light{background:#eef2ff;color:#111}
+body.light .glass{background:#fff;color:#111;border:1px solid #ddd;box-shadow:none}
+body.light .inp,body.light .input-row input,body.light .search-inp{color:#111;background:#f1f5ff;border-color:#ddd}
+.bg{position:fixed;inset:0;background:linear-gradient(160deg,#0b1230,#070b1a);z-index:-1}
+body.light .bg{background:#eef2ff}
+.glass{background:#141b3a;border:1px solid rgba(255,255,255,0.12);border-radius:20px}
+.top{padding:18px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:21px;font-weight:900;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.logo img{width:34px;height:34px;border-radius:9px;object-fit:cover}
+.logo span{color:#60a5fa}
+.bell-btn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:#141b3a;color:#fff;font-size:19px;cursor:pointer;position:relative}
+.bell-dot{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;background:#ef4444;border-radius:20px;font-size:11px;font-weight:900;display:none;place-items:center}
+.bell-dot.show{display:grid}
+.page{padding:12px 14px 110px;display:none}
+.page.active{display:block}
+.search-inp{width:100%;padding:13px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:#101736;color:#fff;outline:none;font-size:14px}
+.filter-row{display:flex;gap:8px;margin:10px 0;overflow-x:auto;padding-bottom:2px}
+.filter-btn{padding:8px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:#101736;color:#ccc;font-size:13px;white-space:nowrap;cursor:pointer}
+.filter-btn.active{background:#3b82f6;color:#fff;border-color:#3b82f6}
+.room{padding:14px;margin-bottom:10px;display:flex;gap:12px;cursor:pointer;align-items:center}
+.room-icon{width:50px;height:50px;min-width:50px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.1)}
+.room h3{font-size:16px}
+.room p{font-size:12px;opacity:.7;margin-top:3px}
+.chat-box{height:52vh;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:9px 13px;border-radius:16px;font-size:14px;background:rgba(255,255,255,.12);word-break:break-word;position:relative;cursor:pointer}
+.msg.me{align-self:flex-end;background:#3b82f6}
+.msg small{display:block;font-size:10px;opacity:.7;margin-bottom:2px}
+.msg img{width:100%;max-width:220px;border-radius:12px;margin-top:6px;display:block;cursor:pointer}
+.msg video{width:100%;max-width:220px;border-radius:12px;margin-top:6px;display:block}
+.tick{font-size:10px;opacity:.8;margin-top:3px;text-align:right}
+.tick.seen{color:#7dd3fc}
+.reply-quote{background:rgba(0,0,0,.25);border-left:3px solid #fff;padding:6px 8px;border-radius:8px;font-size:12px;margin-bottom:5px;opacity:.9}
+.react{position:absolute;bottom:-10px;right:8px;background:#222;padding:2px 6px;border-radius:12px;font-size:13px}
+.reply-bar{background:rgba(59,130,246,.2);border-left:3px solid #3b82f6;padding:8px 10px;border-radius:10px;font-size:12px;margin-bottom:8px;display:none;justify-content:space-between}
+.input-row{display:flex;gap:8px;margin-top:10px;align-items:center}
+.input-row input{flex:1;padding:13px;border-radius:18px;border:1px solid rgba(255,255,255,.2);background:#101736;color:#fff;outline:none}
+.input-row button{width:48px;height:48px;border-radius:50%;border:none;background:#3b82f6;color:#fff;font-size:19px;cursor:pointer;flex-shrink:0}
+.attach-btn{background:#1a2347!important;font-size:20px!important}
+.back{font-size:14px;opacity:.8;margin-bottom:10px;cursor:pointer}
+.profile-pic{width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#a855f7);display:grid;place-items:center;font-size:40px;margin:8px auto;overflow:hidden;border:3px solid #3b82f6;cursor:pointer;position:relative}
+.profile-pic img{width:100%;height:100%;object-fit:cover}
+.dot{position:absolute;bottom:5px;right:5px;width:20px;height:20px;border-radius:50%;border:3px solid #141b3a}
+.dot.green{background:#22c55e}.dot.red{background:#ef4444}.dot.grey{background:#9ca3af}
+.center{text-align:center}
+.inp{width:100%;padding:13px;margin-top:10px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#101736;color:#fff;outline:none}
+.set-item{display:flex;justify-content:space-between;align-items:center;padding:14px;margin-bottom:8px;cursor:pointer}
+.toggle{width:44px;height:24px;background:#555;border-radius:20px;position:relative;flex-shrink:0}
+.toggle.on{background:#22c55e}
+.toggle:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;background:#fff;border-radius:50%}
+.toggle.on:after{left:23px}
+.btn-premium{width:100%;padding:14px;border-radius:16px;border:none;background:linear-gradient(135deg,#3b82f6,#a855f7);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.btn-glass{width:100%;padding:13px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;z-index:50;padding:18px}
+.modal.open{display:grid}
+.modal-box{width:100%;max-width:400px;padding:18px;max-height:85vh;overflow-y:auto}
+.bottom{position:fixed;left:10px;right:10px;bottom:12px;display:flex;gap:6px;justify-content:space-between;align-items:center;padding:8px;z-index:10}
+.nav-btn{flex:1;background:#1a2347;border:1px solid rgba(255,255,255,.15);color:#cbd5e1;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:10px 4px;border-radius:16px}
+.nav-btn.active{background:linear-gradient(135deg,#3b82f6,#a855f7);color:#fff}
+.nav-btn b{font-size:20px;font-weight:400}
+.empty{text-align:center;opacity:.6;font-size:13px;padding:18px}
+.notif-item{display:flex;gap:12px;padding:14px;margin-bottom:8px;align-items:flex-start}
+.notif-icon{width:42px;height:42px;min-width:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(255,255,255,.1)}
+.wall-opt{display:flex;gap:8px;margin-top:10px}
+.wall-color{flex:1;height:55px;border-radius:12px;cursor:pointer;border:2px solid transparent}
+.wall-color.sel{border-color:#fff}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.95);display:none;place-items:center;z-index:100;padding:10px}
+.viewer.open{display:grid}
+.viewer img,.viewer video{max-width:100%;max-height:85vh;border-radius:12px}
+.cover{height:110px;border-radius:16px;background:linear-gradient(135deg,#3b82f6,#a855f7,#ec4899);background-size:cover;background-position:center;position:relative;overflow:hidden}
+.cover-btn{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);border:none;color:#fff;padding:7px 10px;border-radius:20px;font-size:12px;cursor:pointer}
+.badge{display:inline-block;padding:6px 11px;border-radius:20px;background:rgba(255,255,255,.12);font-size:12px;margin:3px;cursor:pointer;border:1px solid rgba(255,255,255,.1)}
+.badge.locked{opacity:.4;filter:grayscale(1)}
+.xpbar{height:10px;background:rgba(255,255,255,.15);border-radius:20px;overflow:hidden;margin-top:8px}
+.xpfill{height:100%;background:linear-gradient(90deg,#3b82f6,#a855f7);width:10%}
+.friend-row{display:flex;gap:10px;align-items:center;padding:12px;margin-bottom:8px}
+.friend-ava{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#a855f7);display:grid;place-items:center;font-size:20px;flex-shrink:0;position:relative}
+.qr-box{background:#fff;border-radius:16px;padding:14px;text-align:center}
+.qr-box img{width:190px;height:190px}
+select.inp{appearance:none}
+.small-btn{padding:7px 10px;border-radius:10px;border:none;cursor:pointer;font-size:12px;font-weight:700}
+.load-media-btn{width:100%;max-width:220px;padding:12px;border-radius:12px;border:1px dashed rgba(255,255,255,.4);background:rgba(0,0,0,.3);color:#fff;cursor:pointer;margin-top:6px;font-size:13px}
+.install-banner{display:none;align-items:center;gap:10px;padding:12px;margin:10px 0}
+.install-banner.show{display:flex}
+.install-banner img{width:48px;height:48px;border-radius:12px;object-fit:cover}
+a[href*="netlify"],iframe[src*="netlify"]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="top"><div class="logo"><img src="icon.png" onerror="this.style.display='none'"> GLOBAL <span>CHAT</span></div><button class="bell-btn" onclick="openNotifications()">🔔<span class="bell-dot" id="bellDot"></span></button></div>
+
+<div id="home" class="page active">
+<div class="glass install-banner" id="installBanner"><img src="icon.png"><div style="flex:1"><b>Install Global Chat App</b><p style="font-size:12px;opacity:.7">Add to Home Screen - Like real app</p></div><button class="small-btn" style="background:#22c55e;color:#fff;padding:10px 14px" onclick="installApp()">Install</button></div>
+<input class="search-inp" id="searchRoom" placeholder="🔍 Search rooms or friends..." oninput="renderRooms();renderFriends()">
+<div class="filter-row"><button class="filter-btn active" onclick="setFilter('all',this)">All Rooms</button><button class="filter-btn" onclick="setFilter('mine',this)">My Rooms</button><button class="filter-btn" onclick="setFilter('new',this)">New</button><button class="filter-btn" onclick="setFilter('pinned',this)">📌 Pinned</button></div>
+<button class="btn-premium" onclick="openCreateRoom()">+ Create Your Own Room</button>
+<div id="roomList" style="margin-top:12px"></div>
+</div>
+
+<div id="notifications" class="page"><div class="back" onclick="goHome()">← Back to Home</div><h3 style="margin-bottom:10px">Notifications <span id="notifCountLabel"></span></h3><div id="notifList"></div></div>
+
+<div id="chatPage" class="page">
+<div class="back" onclick="goHome()">← Back to Home</div>
+<div class="glass" style="padding:12px"><h3 id="chatTitle">Chat</h3><p id="chatSub" style="font-size:12px;opacity:.6"></p></div>
+<div class="glass chat-box" id="chatBox" style="margin-top:10px"></div>
+<div class="reply-bar" id="replyBar"><span id="replyText"></span><span onclick="cancelReply()" style="cursor:pointer">✕</span></div>
+<div class="input-row"><button class="attach-btn" onclick="openMediaPicker()">📎</button><input id="msgInput" placeholder="Type a message..."><button onclick="sendMsg()">➤</button></div>
+<input type="file" id="mediaInput" accept="image/*,video/*" style="display:none" onchange="sendMedia(this)">
+<p style="font-size:11px;opacity:.5;text-align:center;margin-top:6px">Long press a message for Reply / React / Edit / Delete</p>
+</div>
+
+<div id="profile" class="page">
+<div class="glass" style="padding:0;overflow:hidden">
+<div class="cover" id="coverBox"><button class="cover-btn" onclick="document.getElementById('coverInput').click()">📸 Change Cover</button><input type="file" id="coverInput" accept="image/*" style="display:none" onchange="changeCover(this)"></div>
+<div style="padding:18px;padding-top:0">
+<div class="profile-pic" id="profileEmoji" onclick="document.getElementById('pfpInput').click()" style="margin-top:-45px">👤<span class="dot green" id="myDot"></span></div>
+<p style="text-align:center;font-size:11px;opacity:.6">Tap photo to change 📸</p>
+<input type="file" id="pfpInput" accept="image/*" style="display:none" onchange="changePFP(this)">
+<div class="center"><h2 id="profileNameShow">Guest User</h2><p style="opacity:.6;font-size:13px" id="profileBioShow">Hello World! I'm from Global Chat 🌍</p><p id="profileCityShow" style="font-size:12px;opacity:.7;margin-top:4px">📍 Kollam, India</p><p id="profileJoinedShow" style="font-size:11px;opacity:.5;margin-top:3px">Joined: Today</p></div>
+<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b id="levelLabel">⭐ Level 1</b><b id="xpLabel">0 / 20 XP</b></div><div class="xpbar"><div class="xpfill" id="xpFill"></div></div><p style="text-align:center;font-size:12px;margin-top:10px;opacity:.8"><b id="badgeCountLabel">0 / 20 Badges</b></p><p style="text-align:center;font-size:11px;opacity:.5">Tap a badge to see how to unlock it 👆</p><div id="badgeRow" style="text-align:center;margin-top:6px"></div></div>
+</div>
+</div>
+<div class="glass" style="padding:14px;margin-top:10px;display:flex;justify-content:space-around;text-align:center"><div><b id="myMsgCount">0</b><p style="font-size:12px;opacity:.6">Messages</p></div><div><b id="myRoomCount">0</b><p style="font-size:12px;opacity:.6">My Rooms</p></div><div><b id="friendCount">0</b><p style="font-size:12px;opacity:.6">Friends</p></div></div>
+<div class="glass" style="padding:16px;margin-top:10px">
+<h3>📷 Share My QR</h3><p style="font-size:12px;opacity:.6;margin-top:4px">Tap Share to show your QR - friends scan it!</p>
+<div style="background:rgba(255,255,255,.08);border-radius:14px;padding:12px;text-align:center;margin-top:12px"><p style="font-size:12px;opacity:.6">Your Code</p><p id="myQRCodeText" style="font-weight:800;font-size:18px;letter-spacing:1px">GC-GUEST</p><p id="myQRName" style="opacity:.6;font-size:13px">Guest User</p></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="btn-premium" style="flex:1" onclick="shareQR()">📤 Share QR</button><button class="btn-glass" style="flex:1;margin:0" onclick="downloadQR()">⬇️ Download</button></div>
+</div>
+<div class="glass" style="padding:16px;margin-top:10px"><h3>👥 My Friends <span id="friendCount2">(0)</span></h3><input class="inp" id="searchFriend" placeholder="🔍 Search friends by name..." oninput="renderFriends()"><div id="friendList" style="margin-top:10px"></div></div>
+<div class="glass" style="padding:18px;margin-top:10px"><h3>✏️ Edit Profile</h3>
+<input class="inp" placeholder="Your Name" id="pName" value="Guest User">
+<input class="inp" placeholder="Your Bio" id="pBio" value="Hello World! I'm from Global Chat 🌍">
+<input class="inp" placeholder="City" id="pCity" value="Kollam">
+<input class="inp" placeholder="Country" id="pCountry" value="India">
+<input class="inp" placeholder="Instagram" id="pInsta" value="">
+<button class="btn-premium" onclick="saveProfile()">Save Profile ✅</button></div>
+</div>
+
+<div id="contact" class="page">
+<div class="glass" style="padding:20px;text-align:center"><div style="font-size:48px">📧</div><h2 style="margin-top:8px">Contact Us</h2><p style="opacity:.7;font-size:13px;margin-top:6px">We reply from this email</p><p style="font-weight:700;margin-top:10px">aaronjino2018@gmail.com</p><button class="btn-premium" onclick="contactEmail('Suggestion')">💡 Suggestions</button><button class="btn-glass" onclick="contactEmail('Report')">🚨 Report a Problem / User</button><p style="font-size:11px;opacity:.5;margin-top:10px">Tapping will redirect to your Email app</p></div>
+</div>
+
+<div id="settings" class="page">
+<div class="glass set-item" onclick="installApp()"><span>📱 Install App</span><b id="installLabel">Install ›</b></div>
+<div class="glass set-item" onclick="toggleSetting(this,'notif')"><span>🔔 Notifications</span><div class="toggle on" id="toggle-notif"></div></div>
+<div class="glass set-item" onclick="toggleDark()"><span>🌙 Dark / Light Mode</span><b id="darkLabel">Dark ›</b></div>
+<div class="glass set-item" onclick="toggleSetting(this,'showOnline')"><span>👁️ Show Online Status</span><div class="toggle on" id="toggle-showOnline"></div></div>
+<div class="glass set-item" onclick="toggleSetting(this,'readReceipts')"><span>✅ Read Receipts / Seen Ticks</span><div class="toggle on" id="toggle-readReceipts"></div></div>
+<div class="glass set-item" onclick="toggleSetting(this,'autoDownload')"><span>📥 Auto Download Photos</span><div class="toggle on" id="toggle-autoDownload"></div></div>
+<div class="glass set-item" onclick="toggleSetting(this,'vibration')"><span>📳 Vibration</span><div class="toggle on" id="toggle-vibration"></div></div>
+<div class="glass set-item" onclick="openWallpaper()"><span>🖼️ Chat Wallpaper</span><b id="wallLabel">Default ›</b></div>
+<div class="glass set-item" onclick="toggleSetting(this,'sound')"><span>🔊 Message Sound</span><div class="toggle on" id="toggle-sound"></div></div>
+<div class="glass set-item" onclick="openBlocked()"><span>🚫 Blocked Users</span><b id="blockedLabel">0 ›</b></div>
+<div class="glass set-item" onclick="openPrivacy()"><span>🔒 Who Can Message Me</span><b id="privacyLabel">Everyone ›</b></div>
+<div class="glass set-item" style="color:#f87171" onclick="clearAllChats()"><span>🧹 Clear All Chats</span><b>›</b></div>
+<div class="glass set-item" onclick="rateApp()"><span>⭐ Rate App</span><b>›</b></div>
+<div class="glass set-item" onclick="shareApp()"><span>📤 Share App</span><b>›</b></div>
+<div class="glass set-item" onclick="openAboutPage()"><span>ℹ️ About Global Chat</span><b>›</b></div>
+<div class="glass set-item" style="color:#f87171" onclick="logout()"><span>🚪 Logout</span><b>›</b></div>
+<p style="text-align:center;font-size:11px;opacity:.5;margin-top:10px">GLOBAL CHAT v1.0 • Made for the World</p>
+</div>
+
+<div id="aboutPage" class="page">
+<div class="back" onclick="showPage('settings')">← Back to Settings</div>
+<div class="glass" style="padding:22px;text-align:center"><img src="icon.png" style="width:90px;height:90px;border-radius:22px;object-fit:cover"><h2 style="margin-top:8px">GLOBAL CHAT</h2><p style="opacity:.7;font-size:13px;margin-top:6px">One App. Whole World. One Chat.</p><p style="font-size:12px;opacity:.5;margin-top:6px">Version v1.0</p></div>
+<div class="glass" style="padding:16px;margin-top:10px"><h3>What is Global Chat?</h3><p style="font-size:13px;opacity:.8;margin-top:8px;line-height:1.6">Chat with people around the world. Make new friends, share photos, and stay connected. Create rooms, add friends by Code or QR, and chat in real-time.</p></div>
+<div class="glass" style="padding:16px;margin-top:10px"><h3>✨ Features</h3><p style="font-size:13px;opacity:.8;margin-top:8px;line-height:1.8">✅ Global Chat Rooms<br>✅ Profile + QR Share<br>✅ Reply, React, Edit, Delete<br>✅ Seen Ticks ✓✓<br>✅ Block / Unblock<br>✅ 20 Badges & Levels<br>✅ Dark Mode</p></div>
+<div class="glass" style="padding:16px;margin-top:10px;text-align:center"><p style="font-size:13px">Made by <b>Aaron</b> in Kerala, India 🇮🇳</p><p style="font-size:11px;opacity:.5;margin-top:6px">© 2026 Global Chat. All rights reserved.</p><button class="btn-premium" style="margin-top:12px" onclick="rateApp()">⭐ Rate App</button><button class="btn-glass" onclick="shareApp()">📤 Share App</button><button class="btn-glass" onclick="contactEmail('Suggestion')">📞 Contact Us</button></div>
+</div>
+
+<div class="modal" id="createModal"><div class="glass modal-box"><h3>Create Your Room</h3><input class="inp" id="roomName" placeholder="Room Name"><input class="inp" id="roomDesc" placeholder="Room Description"><input class="inp" id="roomEmoji" placeholder="Emoji (optional)"><button class="btn-premium" onclick="createRoom()">Create Room ✅</button><button class="btn-glass" onclick="closeCreateRoom()">Cancel</button></div></div>
+<div class="modal" id="qrShareModal"><div class="glass modal-box" style="text-align:center"><h3>📤 Share My QR</h3><div class="qr-box" style="margin-top:12px"><img id="shareQRImg" src="" alt="QR"><p id="shareQRCodeText" style="color:#111;font-weight:800;margin-top:6px">GC-GUEST</p><p id="shareQRName" style="color:#555;font-size:13px">Guest User</p></div><p style="font-size:12px;opacity:.6;margin-top:8px">Show this QR to friends - they scan it!</p><button class="btn-premium" style="margin-top:12px" onclick="downloadQR()">⬇️ Download QR Code</button><button class="btn-glass" onclick="shareQRSystem()">📤 Share via Apps</button><button class="btn-glass" onclick="closeQRShare()">Close</button></div></div>
+<div class="modal" id="badgeModal"><div class="glass modal-box" style="text-align:center"><div id="badgeModalEmoji" style="font-size:48px">🏅</div><h3 id="badgeModalTitle" style="margin-top:8px">Badge</h3><p id="badgeModalStatus" style="margin-top:6px;font-weight:800"></p><p id="badgeModalDesc" style="font-size:13px;opacity:.8;margin-top:10px;line-height:1.6"></p><div style="background:rgba(255,255,255,.08);border-radius:12px;padding:12px;margin-top:12px"><p style="font-size:12px;opacity:.6">Your Progress</p><p id="badgeModalProgress" style="font-weight:800;margin-top:4px"></p><div class="xpbar"><div class="xpfill" id="badgeModalBar"></div></div></div><button class="btn-premium" style="margin-top:14px" onclick="closeBadgeModal()">Got it ✅</button></div></div>
+<div class="modal" id="privacyModal"><div class="glass modal-box"><h3>🔒 Who Can Message Me</h3><p style="font-size:13px;opacity:.7;margin-top:6px">Choose who can send you messages</p><button class="btn-premium" style="margin-top:12px" onclick="setPrivacy('Everyone')">🌍 Everyone</button><button class="btn-glass" onclick="setPrivacy('Friends Only')">👥 Friends Only</button><button class="btn-glass" onclick="setPrivacy('Nobody')">🚫 Nobody</button><button class="btn-glass" onclick="closePrivacy()">Cancel</button></div></div>
+<div class="modal" id="wallModal"><div class="glass modal-box"><h3>🖼️ Chat Wallpaper</h3><button class="btn-premium" style="margin-top:12px" onclick="pickWallpaper('gallery')">📸 From Gallery</button><button class="btn-glass" onclick="pickWallpaper('file')">📁 From Files</button><div class="wall-opt"><div class="wall-color" style="background:linear-gradient(135deg,#141b3a,#0b1230)" onclick="setWallColor(this,'default')"></div><div class="wall-color" style="background:#1e3a8a" onclick="setWallColor(this,'blue')"></div><div class="wall-color" style="background:#581c87" onclick="setWallColor(this,'purple')"></div><div class="wall-color" style="background:#14532d" onclick="setWallColor(this,'green')"></div><div class="wall-color" style="background:#000" onclick="setWallColor(this,'black')"></div></div><button class="btn-glass" onclick="removeWallpaper()">Remove Wallpaper</button><button class="btn-glass" onclick="closeWallpaper()">Close</button><input type="file" id="wallInput" accept="image/*" style="display:none" onchange="wallpaperPicked(this)"></div></div>
+<div class="modal" id="msgModal"><div class="glass modal-box"><h3 id="msgModalTitle">Message</h3><div id="msgModalBtns"></div><button class="btn-glass" onclick="closeMsgModal()">Cancel</button></div></div>
+<div class="modal" id="blockedModal"><div class="glass modal-box"><h3>🚫 Blocked Users</h3><div id="blockedList" style="margin-top:10px"></div><button class="btn-glass" onclick="closeBlocked()">Close</button></div></div>
+<div class="viewer" id="viewer" onclick="closeViewer()"><div id="viewerContent" style="width:100%;display:grid;place-items:center"></div><p style="font-size:13px;opacity:.6;margin-top:10px">Tap anywhere to close</p></div>
+<div class="glass bottom"><button class="nav-btn active" onclick="showPage('home',this)"><b>🏠</b>Home</button><button class="nav-btn" onclick="showPage('profile',this)"><b>👤</b>Profile</button><button class="nav-btn" onclick="showPage('contact',this)"><b>📧</b>Contact</button><button class="nav-btn" onclick="showPage('settings',this)"><b>⚙️</b>Settings</button></div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyBV_RH8qpcF6wbq72P8-QeD8RTgKai5ZP8",authDomain:"talk-point-3a5eb.firebaseapp.com",databaseURL:"https://talk-point-3a5eb-default-rtdb.firebaseio.com",projectId:"talk-point-3a5eb",storageBucket:"talk-point-3a5eb.firebasestorage.app",messagingSenderId:"754033734717",appId:"1:754033734717:web:457fac0735606ae7492654",measurementId:"G-8FM09GRS9N"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+let rooms=[], pinned=JSON.parse(localStorage.getItem('gc_pinned')||'[]');
+let myName=localStorage.getItem('gc_name')||'Guest User';
+let myBio=localStorage.getItem('gc_bio')||"Hello World! I'm from Global Chat 🌍";
+let myCity=localStorage.getItem('gc_city')||'Kollam';
+let myCountry=localStorage.getItem('gc_country')||'India';
+let myInsta=localStorage.getItem('gc_insta')||'';
+let myPFP=localStorage.getItem('gc_pfp')||'';
+let myCover=localStorage.getItem('gc_cover')||'';
+let myCode=localStorage.getItem('gc_mycode')||'';
+let friends=JSON.parse(localStorage.getItem('gc_friends')||'[]');
+let blocked=JSON.parse(localStorage.getItem('gc_blocked')||'[]');
+let currentRoom=null, currentFilter='all', currentMsgs=[], currentMsgKeys=[];
+let myMsgCount=parseInt(localStorage.getItem('gc_msgCount')||'0');
+let photoCount=parseInt(localStorage.getItem('gc_photoCount')||'0');
+let videoCount=parseInt(localStorage.getItem('gc_videoCount')||'0');
+let earlyBird=localStorage.getItem('gc_earlyBird')==='1';
+let notifCount=parseInt(localStorage.getItem('gc_notifCount')||'0');
+let notifList=JSON.parse(localStorage.getItem('gc_notifList')||'[]');
+let wallType=localStorage.getItem('gc_wallType')||'default';
+let wallData=localStorage.getItem('gc_wallData')||'';
+let chatListener=null, defaultRoomsMade=false, prevRoomCount=0, prevChatCount=0;
+let replyTo=null, lastActivity=Date.now(), myPresence='green';
+let loadedMedia=new Set();
+let days=JSON.parse(localStorage.getItem('gc_days')||'[]');let today=new Date().toDateString();if(!days.includes(today)){days.push(today);localStorage.setItem('gc_days',JSON.stringify(days));}
+function getSet(key,def){let v=localStorage.getItem('gc_'+key);if(v===null)return def;return v==='on';}
+let showOnline=getSet('showOnline',true);
+let readReceipts=getSet('readReceipts',true);
+let autoDownload=getSet('autoDownload',true);
+let vibration=getSet('vibration',true);
+let privacySetting=localStorage.getItem('gc_privacy')||'Everyone';
+function makeCode(name){return 'GC-'+name.replace(/[^A-Z0-9]/gi,'').toUpperCase().slice(0,8)+Math.floor(100+Math.random()*900);}
+if(!myCode){myCode=makeCode(myName);localStorage.setItem('gc_mycode',myCode);}
+let joinedDate=localStorage.getItem('gc_joined')||new Date().toLocaleDateString();localStorage.setItem('gc_joined',joinedDate);
+function updatePresence(){if(!showOnline)return;let diff=Date.now()-lastActivity;let newState=diff>5*60*1000?'red':'green';if(newState!==myPresence){myPresence=newState;let d=document.getElementById('myDot');if(d)d.className='dot '+myPresence;}}
+['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,()=>{lastActivity=Date.now();if(showOnline&&myPresence!=='green'){myPresence='green';let d=document.getElementById('myDot');if(d)d.className='dot green';}}));
+setInterval(updatePresence,10000);
+window.addEventListener('beforeunload',()=>{let d=document.getElementById('myDot');if(d)d.className='dot grey';});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){let d=document.getElementById('myDot');if(d)d.className='dot grey';}else{lastActivity=Date.now();if(showOnline){let d=document.getElementById('myDot');if(d)d.className='dot green';}}});
+function updateBell(){let el=document.getElementById('bellDot');if(notifCount>0){el.innerText=notifCount>99?'99+':notifCount;el.classList.add('show');}else{el.classList.remove('show');}localStorage.setItem('gc_notifCount',notifCount);localStorage.setItem('gc_notifList',JSON.stringify(notifList));let lbl=document.getElementById('notifCountLabel');if(lbl)lbl.innerText=notifCount?`(${notifCount})`:'';}
+function addNotif(title,desc,icon){notifCount++;notifList.unshift({title,desc,icon,time:'Just now'});if(notifList.length>20)notifList=notifList.slice(0,20);updateBell();}
+db.ref('rooms').on('value',snap=>{
+  let val=snap.val();
+  let clean=val?Object.keys(val).map(k=>({id:k,...val[k]})).filter(r=>r&&r.name):[];
+  if(clean.length===0&&!defaultRoomsMade){defaultRoomsMade=true;db.ref('rooms').set({general:{name:'General Chat',desc:'Everyone from world can chat here',emoji:'💬',mine:false,created:Date.now()},announce:{name:'Announcements',desc:'Official updates from Global Chat Team',emoji:'📢',mine:false,created:Date.now()}});return;}
+  if(prevRoomCount>0&&clean.length>prevRoomCount){let nr=clean[clean.length-1];addNotif('New Room: '+nr.name,'Tap to join this room','🏠');}
+  prevRoomCount=clean.length;
+  rooms=clean;renderRooms();updateProfileUI();
+});
+function showPage(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='home')renderRooms();if(id==='profile'){updateProfileUI();}if(id==='settings')syncSettingsUI();}
+function openAboutPage(){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('aboutPage').classList.add('active');}
+function setFilter(f,btn){currentFilter=f;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderRooms();}
+function renderRooms(){
+  let q=(document.getElementById('searchRoom').value||'').toLowerCase();
+  let list=document.getElementById('roomList');
+  let filtered=rooms.filter(r=>{if(q&&!(r.name||'').toLowerCase().includes(q))return false;if(currentFilter==='mine'&&!r.mine)return false;if(currentFilter==='pinned'&&!pinned.includes(r.id))return false;if(currentFilter==='new'&&(Date.now()-(r.created||0)>86400000*7))return false;return true;});
+  if(filtered.length===0){list.innerHTML='<div class="glass empty">No rooms found.<br>Try another search or create one!</div>';return;}
+  list.innerHTML=filtered.map(r=>`<div class="glass room" onclick="openChat('${r.id}')"><div class="room-icon">${r.emoji||'💬'}</div><div style="flex:1"><h3>${r.name}</h3><p>${r.desc||''}</p><p style="color:#60a5fa">Tap to join →</p></div><span onclick="event.stopPropagation();togglePin('${r.id}')" style="font-size:18px;cursor:pointer">${pinned.includes(r.id)?'📌':'📍'}</span></div>`).join('');
+}
+function togglePin(id){pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id];localStorage.setItem('gc_pinned',JSON.stringify(pinned));renderRooms();}
+function openCreateRoom(){document.getElementById('createModal').classList.add('open');}
+function closeCreateRoom(){document.getElementById('createModal').classList.remove('open');}
+function createRoom(){let n=document.getElementById('roomName').value.trim();let d=document.getElementById('roomDesc').value.trim();let e=document.getElementById('roomEmoji').value.trim()||'💬';if(!n){alert('Please enter Room Name');return;}let id='room_'+Date.now();db.ref('rooms/'+id).set({name:n,desc:d||'Created by '+myName,emoji:e,mine:true,created:Date.now(),creator:myName});document.getElementById('roomName').value='';document.getElementById('roomDesc').value='';document.getElementById('roomEmoji').value='';closeCreateRoom();alert('Room Created ✅ Everyone can see it now!');}
+function openChat(id){
+  if(privacySetting==='Nobody'){alert('Privacy is set to Nobody. Change it in Settings → Who Can Message Me');return;}
+  if(privacySetting==='Friends Only'&&id.startsWith('friend_')){let code=id.replace('friend_','');if(!friends.some(f=>f.code===code)){alert('Friends Only mode is ON. Only friends can message you.');return;}}
+  currentRoom=id;let r=rooms.find(x=>x.id===id);if(!r)return;if(blocked.some(b=>b.code===id||b.name===r.name)){alert('This user is blocked. Unblock to chat.');return;}if(id==='general'&&!earlyBird){earlyBird=true;localStorage.setItem('gc_earlyBird','1');}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('chatPage').classList.add('active');document.getElementById('chatTitle').innerText=(r.emoji||'💬')+' '+(r.name||'Chat');document.getElementById('chatSub').innerText=r.desc||'';applyWallpaper();if(chatListener)chatListener.off();chatListener=db.ref('chats/'+id);chatListener.on('value',snap=>{let val=snap.val();currentMsgKeys=val?Object.keys(val):[];currentMsgs=val?Object.values(val).sort((a,b)=>(a.time||0)-(b.time||0)):[];renderChat();});}
+function loadMedia(i){loadedMedia.add(i);renderChat();}
+function renderChat(){let box=document.getElementById('chatBox');if(currentMsgs.length===0){box.innerHTML='<div class="empty">No messages yet.<br>Be the first to say Hi! 👋</div>';return;}
+box.innerHTML=currentMsgs.map((m,i)=>{
+  let media='';
+  if(m.kind==='image'||m.kind==='video'){
+    if(autoDownload||loadedMedia.has(i)||m.u===myName){
+      if(m.kind==='image')media=`<img src="${m.data}" onclick="openViewerByIndex(${i})">`;
+      else media=`<video src="${m.data}" controls></video>`;
+    } else {
+      media=`<button class="load-media-btn" onclick="loadMedia(${i})">${m.kind==='image'?'📷 Tap to Load Photo':'🎥 Tap to Load Video'}</button>`;
+    }
+  }
+  let tick='';
+  if(readReceipts&&m.u===myName){tick=m.seen?'<div class="tick seen">✓✓ Seen</div>':m.delivered?'<div class="tick">✓✓ Delivered</div>':'<div class="tick">✓ Sent</div>';}
+  let replyHtml=m.reply?`<div class="reply-quote">↩ ${m.reply}</div>`:'';
+  let reactHtml=m.react?`<span class="react">${m.react}</span>`:'';
+  return `<div class="msg ${m.u===myName?'me':''}" oncontextmenu="event.preventDefault();openMsgMenu(${i})" onclick="if(event.detail===2)openMsgMenu(${i})">${replyHtml}<small>${m.u||'Guest'} ${m.edited?'• Edited':''}</small>${m.t?m.t:''}${media}${tick}${reactHtml}</div>`;}).join('');
+box.scrollTop=box.scrollHeight;
+if(readReceipts){currentMsgs.forEach((m,i)=>{if(m.u!==myName&&!m.seen){let key=currentMsgKeys[i];if(key)db.ref('chats/'+currentRoom+'/'+key).update({delivered:true,seen:true});}});}
+if(currentMsgs.length>prevChatCount&&prevChatCount>0){
+  let last=currentMsgs[currentMsgs.length-1];
+  if(last&&last.u!==myName){
+    if(vibration&&navigator.vibrate)navigator.vibrate(120);
+    if(document.getElementById('chatPage').classList.contains('active')===false)addNotif('New message from '+last.u,(last.t||'Photo').slice(0,40),'💬');
+  }
+}
+prevChatCount=currentMsgs.length;
+}
+function sendMsg(){let inp=document.getElementById('msgInput');if(!inp.value.trim()||!currentRoom)return;let payload={u:myName,t:inp.value,kind:'text',time:Date.now(),delivered:false,seen:false};if(replyTo)payload.reply=replyTo;db.ref('chats/'+currentRoom).push(payload);myMsgCount++;localStorage.setItem('gc_msgCount',myMsgCount);inp.value='';cancelReply();updateProfileUI();}
+function openMediaPicker(){document.getElementById('mediaInput').click();}
+function sendMedia(input){
+  let file=input.files[0];
+  if(!file||!currentRoom){input.value='';return;}
+  if(file.size>800000){alert('File too big! Please send small photo < 800KB');input.value='';return;}
+  let isVideo=file.type.startsWith('video');
+  let reader=new FileReader();
+  reader.onload=function(e){
+    db.ref('chats/'+currentRoom).push({u:myName,t:'',kind:isVideo?'video':'image',data:e.target.result,time:Date.now(),delivered:false,seen:false});
+    if(isVideo){videoCount++;localStorage.setItem('gc_videoCount',videoCount);}else{photoCount++;localStorage.setItem('gc_photoCount',photoCount);}
+    myMsgCount++;localStorage.setItem('gc_msgCount',myMsgCount);
+    input.value='';
+    updateProfileUI();
+  };
+  reader.readAsDataURL(file);
+}
+function openViewerByIndex(i){let m=currentMsgs[i];if(!m||!m.data)return;document.getElementById('viewerContent').innerHTML=`<img src="${m.data}">`;document.getElementById('viewer').classList.add('open');}
+function closeViewer(){document.getElementById('viewer').classList.remove('open');}
+document.getElementById('msgInput').addEventListener('keypress',function(e){if(e.key==='Enter')sendMsg();});
+let selectedMsgIndex=-1;
+function openMsgMenu(i){selectedMsgIndex=i;let m=currentMsgs[i];let isMe=m.u===myName;document.getElementById('msgModalTitle').innerText='Message: '+(m.t||'Photo').slice(0,30);document.getElementById('msgModalBtns').innerHTML=`
+<button class="btn-premium" onclick="doReply()">↩ Reply</button>
+<button class="btn-glass" onclick="doReact('❤️')">❤️ React</button>
+<button class="btn-glass" onclick="doReact('😂')">😂 React</button>
+<button class="btn-glass" onclick="doReact('😮')">😮 React</button>
+${isMe?`<button class="btn-glass" onclick="doEdit()">✏️ Edit Message</button><button class="btn-glass" style="color:#f87171" onclick="doDelete(false)">🗑️ Delete for Me</button><button class="btn-glass" style="color:#f87171" onclick="doDelete(true)">🗑️ Delete for Everyone</button>`:''}
+`;document.getElementById('msgModal').classList.add('open');}
+function closeMsgModal(){document.getElementById('msgModal').classList.remove('open');}
+function doReply(){let m=currentMsgs[selectedMsgIndex];replyTo=(m.t||'Photo').slice(0,60);document.getElementById('replyText').innerText='Replying to: '+replyTo;document.getElementById('replyBar').style.display='flex';closeMsgModal();document.getElementById('msgInput').focus();}
+function cancelReply(){replyTo=null;document.getElementById('replyBar').style.display='none';}
+function doReact(emoji){let key=currentMsgKeys[selectedMsgIndex];if(key)db.ref('chats/'+currentRoom+'/'+key).update({react:emoji});closeMsgModal();}
+function doEdit(){let m=currentMsgs[selectedMsgIndex];let nt=prompt('Edit message:',m.t);if(nt!==null&&nt.trim()){let key=currentMsgKeys[selectedMsgIndex];db.ref('chats/'+currentRoom+'/'+key).update({t:nt,edited:true});}closeMsgModal();}
+function doDelete(everyone){let key=currentMsgKeys[selectedMsgIndex];if(everyone){db.ref('chats/'+currentRoom+'/'+key).remove();}else{currentMsgs.splice(selectedMsgIndex,1);renderChat();}closeMsgModal();alert('Deleted ✅');}
+function goHome(){showPage('home',document.querySelectorAll('.nav-btn')[0]);}
+function openNotifications(){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('notifications').classList.add('active');notifCount=0;updateBell();let html=`<div class="glass notif-item"><div class="notif-icon">📢</div><div><b>Welcome to Global Chat</b><p style="font-size:13px;opacity:.7;margin-top:2px">Join rooms and start chatting with the world.</p></div></div>`;if(notifList.length)html+=notifList.map(n=>`<div class="glass notif-item"><div class="notif-icon">${n.icon||'🔔'}</div><div><b>${n.title}</b><p style="font-size:13px;opacity:.7;margin-top:2px">${n.desc}</p><p style="font-size:11px;opacity:.5;margin-top:4px">${n.time}</p></div></div>`).join('');document.getElementById('notifList').innerHTML=html;}
+function getLevel(){return Math.floor(myMsgCount/20)+1;}
+function getXP(){return myMsgCount%20;}
+function getBadges(){
+  let lvl=getLevel();let myRooms=rooms.filter(r=>r.mine).length;
+  return [
+    {t:'🌱 New Member',emoji:'🌱',on:true,cur:1,total:1,how:'Join Global Chat - You already got this! 🎉'},
+    {t:'💬 Top Chatter',emoji:'💬',on:myMsgCount>=10,cur:Math.min(myMsgCount,10),total:10,how:'Send 10 messages in any room.'},
+    {t:'🔥 Super Chatter',emoji:'🔥',on:myMsgCount>=50,cur:Math.min(myMsgCount,50),total:50,how:'Send 50 messages in any room.'},
+    {t:'🏠 Room Creator',emoji:'🏠',on:myRooms>=1,cur:Math.min(myRooms,1),total:1,how:'Create 1 room from Home → Create Your Own Room.'},
+    {t:'👥 Friendly',emoji:'👥',on:friends.length>=3,cur:Math.min(friends.length,3),total:3,how:'Add 3 friends - Share your QR and ask them to add you.'},
+    {t:'👑 Legend',emoji:'👑',on:myMsgCount>=100,cur:Math.min(myMsgCount,100),total:100,how:'Send 100 messages.'},
+    {t:'💎 Diamond Chatter',emoji:'💎',on:myMsgCount>=200,cur:Math.min(myMsgCount,200),total:200,how:'Send 200 messages.'},
+    {t:'🚀 Chat Master',emoji:'🚀',on:myMsgCount>=500,cur:Math.min(myMsgCount,500),total:500,how:'Send 500 messages - You are a master!'},
+    {t:'📷 Photo King',emoji:'📷',on:photoCount>=10,cur:Math.min(photoCount,10),total:10,how:'Send 10 photos using 📎 button in chat.'},
+    {t:'🎥 Video Star',emoji:'🎥',on:videoCount>=5,cur:Math.min(videoCount,5),total:5,how:'Send 5 videos using 📎 button in chat.'},
+    {t:'🤝 Super Friendly',emoji:'🤝',on:friends.length>=10,cur:Math.min(friends.length,10),total:10,how:'Add 10 friends.'},
+    {t:'🌍 World Friend',emoji:'🌍',on:friends.length>=20,cur:Math.min(friends.length,20),total:20,how:'Add 20 friends.'},
+    {t:'🏘️ Room King',emoji:'🏘️',on:myRooms>=3,cur:Math.min(myRooms,3),total:3,how:'Create 3 rooms.'},
+    {t:'🎉 Party Maker',emoji:'🎉',on:myRooms>=5,cur:Math.min(myRooms,5),total:5,how:'Create 5 rooms.'},
+    {t:'⭐ Level 5 Star',emoji:'⭐',on:lvl>=5,cur:Math.min(lvl,5),total:5,how:'Reach Level 5 - Send 80 messages (20 XP = 1 Level).'},
+    {t:'🌟 Level 10 Hero',emoji:'🌟',on:lvl>=10,cur:Math.min(lvl,10),total:10,how:'Reach Level 10 - Send 180 messages.'},
+    {t:'🦁 Early Bird',emoji:'🦁',on:earlyBird,cur:earlyBird?1:0,total:1,how:'Open General Chat room first time.'},
+    {t:'💙 Loyal Member',emoji:'💙',on:days.length>=7,cur:Math.min(days.length,7),total:7,how:'Open Global Chat on 7 different days.'},
+    {t:'🏆 Top Star',emoji:'🏆',on:lvl>=15,cur:Math.min(lvl,15),total:15,how:'Reach Level 15 - Send 280 messages.'},
+    {t:'🌍 Global Legend',emoji:'🌍',on:myMsgCount>=1000,cur:Math.min(myMsgCount,1000),total:1000,how:'Send 1000 messages - Highest badge in app! 👑'},
+  ];
+}
+function openBadge(i){let b=getBadges()[i];if(!b)return;document.getElementById('badgeModalEmoji').innerText=b.emoji;document.getElementById('badgeModalTitle').innerText=b.t;document.getElementById('badgeModalStatus').innerText=b.on?'✅ Unlocked!':'🔒 Locked';document.getElementById('badgeModalStatus').style.color=b.on?'#22c55e':'#f87171';document.getElementById('badgeModalDesc').innerText=b.how;document.getElementById('badgeModalProgress').innerText=b.cur+' / '+b.total;document.getElementById('badgeModalBar').style.width=Math.round(b.cur/b.total*100)+'%';document.getElementById('badgeModal').classList.add('open');}
+function closeBadgeModal(){document.getElementById('badgeModal').classList.remove('open');}
+function updateProfileUI(){
+  document.getElementById('profileNameShow').innerText=myName;
+  document.getElementById('profileBioShow').innerText=myBio;
+  document.getElementById('profileCityShow').innerText='📍 '+myCity+', '+myCountry+(myInsta?' • 📸 '+myInsta:'');
+  document.getElementById('profileJoinedShow').innerText='Joined: '+joinedDate;
+  document.getElementById('pName').value=myName;document.getElementById('pBio').value=myBio;document.getElementById('pCity').value=myCity;document.getElementById('pCountry').value=myCountry;document.getElementById('pInsta').value=myInsta;
+  document.getElementById('myMsgCount').innerText=myMsgCount;
+  document.getElementById('myRoomCount').innerText=rooms.filter(r=>r.mine).length;
+  document.getElementById('friendCount').innerText=friends.length;
+  document.getElementById('friendCount2').innerText='('+friends.length+')';
+  document.getElementById('blockedLabel').innerText=blocked.length+' ›';
+  document.getElementById('privacyLabel').innerText=privacySetting+' ›';
+  let lvl=getLevel();document.getElementById('levelLabel').innerText='⭐ Level '+lvl;document.getElementById('xpLabel').innerText=getXP()+' / 20 XP';document.getElementById('xpFill').style.width=(getXP()/20*100)+'%';
+  let badges=getBadges();let unlocked=badges.filter(b=>b.on).length;document.getElementById('badgeCountLabel').innerText=unlocked+' / 20 Badges';document.getElementById('badgeRow').innerHTML=badges.map((b,i)=>`<span class="badge ${b.on?'':'locked'}" onclick="openBadge(${i})">${b.t}</span>`).join('');
+  let pic=document.getElementById('profileEmoji');
+  let dotClass=showOnline?myPresence:'grey';
+  let dotStyle=showOnline?'':'opacity:0';
+  if(myPFP){pic.innerHTML=`<img src="${myPFP}"><span class="dot ${dotClass}" id="myDot" style="${dotStyle}"></span>`;}else{pic.innerHTML=`👤<span class="dot ${dotClass}" id="myDot" style="${dotStyle}"></span>`;}
+  let cov=document.getElementById('coverBox');if(myCover)cov.style.backgroundImage=`url(${myCover})`;
+  let qr='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(myCode);
+  document.getElementById('myQRCodeText').innerText=myCode;document.getElementById('myQRName').innerText=myName;
+  document.getElementById('shareQRImg').src=qr;document.getElementById('shareQRCodeText').innerText=myCode;document.getElementById('shareQRName').innerText=myName;
+  renderFriends();updateBell();
+}
+function changePFP(input){let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=function(e){myPFP=e.target.result;localStorage.setItem('gc_pfp',myPFP);updateProfileUI();alert('Profile Photo Updated ✅');};r.readAsDataURL(f);}
+function changeCover(input){let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=function(e){myCover=e.target.result;localStorage.setItem('gc_cover',myCover);updateProfileUI();alert('Cover Updated ✅');};r.readAsDataURL(f);}
+function saveProfile(){let oldName=myName;myName=document.getElementById('pName').value.trim()||'Guest User';myBio=document.getElementById('pBio').value.trim()||'Hello World!';myCity=document.getElementById('pCity').value.trim()||'Kollam';myCountry=document.getElementById('pCountry').value.trim()||'India';myInsta=document.getElementById('pInsta').value.trim();if(myName!==oldName){myCode=makeCode(myName);localStorage.setItem('gc_mycode',myCode);}localStorage.setItem('gc_name',myName);localStorage.setItem('gc_bio',myBio);localStorage.setItem('gc_city',myCity);localStorage.setItem('gc_country',myCountry);localStorage.setItem('gc_insta',myInsta);updateProfileUI();alert('Profile Saved ✅ QR Updated! New Code: '+myCode);}
+function shareQR(){document.getElementById('qrShareModal').classList.add('open');}
+function closeQRShare(){document.getElementById('qrShareModal').classList.remove('open');}
+function shareQRSystem(){let text='Add me on Global Chat! My Code: '+myCode+' Name: '+myName;if(navigator.share){navigator.share({title:'My Global Chat QR',text:text,url:location.href});}else{alert(text);}}
+function downloadQR(){let a=document.createElement('a');a.href=document.getElementById('shareQRImg').src;a.download='my-globalchat-qr.png';a.click();alert('QR Downloaded ✅');}
+function renderFriends(){
+  let el=document.getElementById('friendList');if(!el)return;
+  let q=(document.getElementById('searchFriend')?.value||'').toLowerCase();
+  let filtered=friends.filter(f=>(f.name||'').toLowerCase().includes(q)||(f.code||'').toLowerCase().includes(q));
+  if(friends.length===0){el.innerHTML='<p style="opacity:.6;font-size:13px;text-align:center;padding:10px">No friends yet.<br>Show your QR to friends!</p>';return;}
+  if(filtered.length===0){el.innerHTML='<p style="opacity:.6;font-size:13px;text-align:center;padding:10px">No friend found with that name</p>';return;}
+  el.innerHTML=filtered.map((f)=>{
+    let idx=friends.indexOf(f);
+    return `<div class="glass friend-row"><div class="friend-ava">${(f.name||'F').charAt(0).toUpperCase()}<span class="dot green" style="width:10px;height:10px;bottom:0;right:0;border-width:2px"></span></div><div style="flex:1"><b>${f.name}</b><p style="font-size:11px;opacity:.6">${f.code}</p></div><button onclick="chatFriend(${idx})" style="background:#3b82f6;border:none;color:#fff;padding:8px 12px;border-radius:12px;cursor:pointer">💬 Chat</button><button onclick="blockFriend(${idx})" style="background:#ef4444;border:none;color:#fff;padding:8px 10px;border-radius:12px;cursor:pointer">🚫 Block</button><button onclick="removeFriend(${idx})" style="background:rgba(255,255,255,.1);border:none;color:#fff;padding:8px 10px;border-radius:12px;cursor:pointer">✕</button></div>`;}).join('');
+}
+function chatFriend(i){let f=friends[i];let id='friend_'+f.code;let exists=rooms.find(r=>r.id===id);if(!exists){rooms.push({id:id,name:f.name,desc:'Private chat with '+f.name,emoji:'👤',mine:false,created:Date.now()});}openChat(id);}
+function removeFriend(i){if(confirm('Remove friend?')){friends.splice(i,1);localStorage.setItem('gc_friends',JSON.stringify(friends));updateProfileUI();}}
+function blockFriend(i){if(confirm('Block '+friends[i].name+'? They cannot message you.')){blocked.push(friends[i]);friends.splice(i,1);localStorage.setItem('gc_blocked',JSON.stringify(blocked));localStorage.setItem('gc_friends',JSON.stringify(friends));updateProfileUI();alert('Blocked ✅');}}
+function openBlocked(){document.getElementById('blockedModal').classList.add('open');let el=document.getElementById('blockedList');if(blocked.length===0){el.innerHTML='<p style="opacity:.6;font-size:13px;text-align:center">No one blocked</p>';return;}el.innerHTML=blocked.map((b,i)=>`<div class="glass friend-row"><div class="friend-ava">${(b.name||'F').charAt(0)}</div><div style="flex:1"><b>${b.name}</b><p style="font-size:11px;opacity:.6">${b.code}</p></div><button class="small-btn" style="background:#22c55e;color:#fff" onclick="unblockUser(${i})">Unblock</button></div>`).join('');}
+function closeBlocked(){document.getElementById('blockedModal').classList.remove('open');}
+function unblockUser(i){blocked.splice(i,1);localStorage.setItem('gc_blocked',JSON.stringify(blocked));updateProfileUI();openBlocked();alert('Unblocked ✅');}
+function toggleSetting(el,key){let t=el.querySelector('.toggle');t.classList.toggle('on');let on=t.classList.contains('on');localStorage.setItem('gc_'+key,on?'on':'off');if(key==='showOnline'){showOnline=on;updateProfileUI();}if(key==='readReceipts'){readReceipts=on;renderChat();}if(key==='autoDownload'){autoDownload=on;renderChat();}if(key==='vibration'){vibration=on;}}
+function syncSettingsUI(){['notif','showOnline','readReceipts','autoDownload','vibration','sound'].forEach(k=>{let el=document.getElementById('toggle-'+k);if(el){let v=localStorage.getItem('gc_'+k);let on=v===null?true:v==='on';el.classList.toggle('on',on);}});document.getElementById('privacyLabel').innerText=privacySetting+' ›';}
+function openPrivacy(){document.getElementById('privacyModal').classList.add('open');}
+function closePrivacy(){document.getElementById('privacyModal').classList.remove('open');}
+function setPrivacy(v){privacySetting=v;localStorage.setItem('gc_privacy',v);document.getElementById('privacyLabel').innerText=v+' ›';closePrivacy();alert('Privacy Updated ✅ '+v);}
+function clearAllChats(){if(!confirm('Clear ALL chats? All messages in all rooms will be deleted!'))return;if(!confirm('Are you sure? This cannot be undone!'))return;db.ref('chats').remove();currentMsgs=[];currentMsgKeys=[];let box=document.getElementById('chatBox');if(box)box.innerHTML='<div class="empty">No messages yet.<br>Be the first to say Hi! 👋</div>';alert('All Chats Cleared ✅');}
+let isDark=true;
+function toggleDark(){isDark=!isDark;document.body.classList.toggle('light',!isDark);document.getElementById('darkLabel').innerText=isDark?'Dark ›':'Light ›';}
+function openWallpaper(){document.getElementById('wallModal').classList.add('open');}
+function closeWallpaper(){document.getElementById('wallModal').classList.remove('open');}
+function pickWallpaper(mode){let inp=document.getElementById('wallInput');if(mode==='gallery')inp.setAttribute('capture','');else inp.removeAttribute('capture');inp.click();}
+function wallpaperPicked(input){let file=input.files[0];if(!file)return;let reader=new FileReader();reader.onload=function(e){wallType='custom';wallData=e.target.result;localStorage.setItem('gc_wallType',wallType);localStorage.setItem('gc_wallData',wallData);document.getElementById('wallLabel').innerText='Custom ›';applyWallpaper();closeWallpaper();alert('Wallpaper Changed ✅');};reader.readAsDataURL(file);input.value='';}
+function setWallColor(el,name){document.querySelectorAll('.wall-color').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');wallType=name;wallData='';localStorage.setItem('gc_wallType',name);localStorage.setItem('gc_wallData','');document.getElementById('wallLabel').innerText=name.charAt(0).toUpperCase()+name.slice(1)+' ›';applyWallpaper();closeWallpaper();}
+function removeWallpaper(){wallType='default';wallData='';localStorage.setItem('gc_wallType','default');localStorage.setItem('gc_wallData','');document.getElementById('wallLabel').innerText='Default ›';applyWallpaper();closeWallpaper();}
+function applyWallpaper(){let box=document.getElementById('chatBox');if(wallType==='custom'&&wallData){box.style.backgroundImage=`url(${wallData})`;box.style.backgroundColor='';}else if(wallType==='blue'){box.style.backgroundImage='';box.style.backgroundColor='#1e3a8a';}else if(wallType==='purple'){box.style.backgroundImage='';box.style.backgroundColor='#581c87';}else if(wallType==='green'){box.style.backgroundImage='';box.style.backgroundColor='#14532d';}else if(wallType==='black'){box.style.backgroundImage='';box.style.backgroundColor='#000';}else{box.style.backgroundImage='';box.style.backgroundColor='';}}
+function contactEmail(type){let subject=type==='Suggestion'?'Suggestion for Global Chat':'Report - Global Chat';let body=type==='Suggestion'?'Hi Aaron, I have a suggestion for Global Chat:\n\n':'Hi Aaron, I want to report:\n\n';window.location.href='mailto:aaronjino2018@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
+function rateApp(){alert('Thank you! ⭐ Please rate Global Chat 5 stars!');}
+function shareApp(){if(navigator.share){navigator.share({title:'Global Chat',text:'Join Global Chat - One App Whole World!',url:location.href});}else{alert('Share Link: '+location.href);}}
+function logout(){if(confirm('Logout? Your profile will reset to Guest.')){localStorage.clear();location.reload();}}
+updateProfileUI();applyWallpaper();updateBell();syncSettingsUI();
+</script>
+<script>
+// PWA INSTALL FIX - SAME ICON EVERYWHERE
+let deferredPrompt=null;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;let b=document.getElementById('installBanner');if(b)b.classList.add('show');let l=document.getElementById('installLabel');if(l)l.innerText='Install ›';});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;let b=document.getElementById('installBanner');if(b)b.classList.remove('show');let l=document.getElementById('installLabel');if(l)l.innerText='Installed ✅';});
+function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;});}
+  else{
+    alert('To Install:\n\nChrome → 3 dots ⋮ → Add to Home screen → Install\n\nYour icon will be the GLOBAL CHAT icon you uploaded.');
+  }
+}
+</script>
+<script>
+// REMOVE POWERED BY NETLIFY WATERMARK
+setInterval(()=>{
+  document.querySelectorAll('a,div,iframe,span,button').forEach(el=>{
+    let t=(el.textContent||'').trim();
+    if(t==='✨ Powered by Netlify' || t==='Powered by Netlify'){el.style.display='none';el.remove();}
+    if(el.href && el.href.includes('netlify.app') && el.textContent.includes('Powered')){el.style.display='none';el.remove();}
+  });
+},300);
+</script>
+</body>
+</html>
