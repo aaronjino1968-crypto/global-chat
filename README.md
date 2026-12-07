@@ -1,9 +1,9 @@
 # 🌍 GLOBAL CHAT - Chat With The World
 
-### 👉 TAP HERE TO OPEN & INSTALL APP:
+### 👉 TAP HERE TO OPEN APP:
 ## https://aaronjino1968-crypto.github.io/global-chat/
 
-This is an App. Tap link to open, then Install it below.
+This is an App. Tap link to open, then tap **Install** button inside app.
 
 ---
 
@@ -11,57 +11,12 @@ This is an App. Tap link to open, then Install it below.
 
 ### Android (Chrome):
 1. Tap the link above - App will open
-2. Tap **3 Dots** on top right
-3. Tap **Add to Home Screen** / **Install App**
-4. Tap **Install**
-5. Done! GLOBAL CHAT App icon will be on your Home Screen like WhatsApp
+2. Tap **Install** button on top - Green Button
+3. Tap **Install / Add to Home Screen**
+4. Done! GLOBAL CHAT App icon will be on your Home Screen like WhatsApp
+
+> If Install button is not showing:
+> Tap **3 Dots** on top right > **Add to Home Screen** > **Install**
 
 ### iPhone (Safari):
-1. Tap the link above in Safari
-2. Tap **Share Button** (square + arrow up)
-3. Tap **Add to Home Screen**
-4. Tap **Add**
-5. Done! App icon will be on your Home Screen
-
----
-
-## 💬 HOW TO USE - 3 STEPS ONLY
-
-**Step 1:** Enter Your Name
-**Step 2:** Pick a Room - Start with **General Chat**
-**Step 3:** Type Message and Tap **Send**
-
-That's it!
-
----
-
-## ✨ WHAT YOU CAN DO
-
-- 💬 Chat in different Rooms
-- ➕ Create Your Own Room
-- 📸 Send Photos
-- 🎥 Send Videos
-- 😀 Send Emojis
-- 📢 See Admin Announcements
-
----
-
-## 📜 RULES
-
-- Be Kind, Respect Everyone
-- No Bad Words
-- No Spam
-- No Fake News
-- Admin Can Ban / Mute if you break rules
-
----
-
-## ❓ NEED HELP?
-
-If app is not opening, copy this link and paste in Chrome / Safari:
-`https://aaronjino1968-crypto.github.io/global-chat/`
-
----
-
-Made by Aaron Jino
-In Kerala ❤️
+1. Tap the link above in
