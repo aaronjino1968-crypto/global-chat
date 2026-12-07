@@ -1,7 +1,7 @@
 # 🌍 GLOBAL CHAT - Chat With The World
 
 ### 👉 CLICK HERE TO OPEN APP - DON'T DOWNLOAD ANYTHING:
-## https://aaronjino.github.io/global-chat/
+## https://aaronjino1968-crypto.github.io/global-chat/
 
 Just click the link above. No need to download files.
 
@@ -59,9 +59,9 @@ That's it!
 ## ❓ NEED HELP?
 
 If app is not opening, copy this link and paste in Chrome / Safari:
-`https://aaronjino.github.io/global-chat/`
+`https://aaronjino1968-crypto.github.io/global-chat/`
 
 ---
 
 Made by Aaron Jino
-In Kerala 
+In Kerala ❤️
