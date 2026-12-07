@@ -63,4 +63,5 @@ If app is not opening, copy this link and paste in Chrome / Safari:
 
 ---
 
-Made with ❤️ by Aaron Jino
+Made by Aaron Jino
+In Kerala 
