@@ -196,6 +196,20 @@ a[href*="netlify"],iframe[src*="netlify"]{display:none!important}
 <div class="modal" id="blockedModal"><div class="glass modal-box"><h3>🚫 Blocked Users</h3><div id="blockedList" style="margin-top:10px"></div><button class="btn-glass" onclick="closeBlocked()">Close</button></div></div>
 <div class="viewer" id="viewer" onclick="closeViewer()"><div id="viewerContent" style="width:100%;display:grid;place-items:center"></div><p style="font-size:13px;opacity:.6;margin-top:10px">Tap anywhere to close</p></div>
 <div class="glass bottom"><button class="nav-btn active" onclick="showPage('home',this)"><b>🏠</b>Home</button><button class="nav-btn" onclick="showPage('profile',this)"><b>👤</b>Profile</button><button class="nav-btn" onclick="showPage('contact',this)"><b>📧</b>Contact</button><button class="nav-btn" onclick="showPage('settings',this)"><b>⚙️</b>Settings</button></div>
+
+<!-- ===== ONE BY ONE PERMISSIONS - LIKE REAL APPS ===== -->
+<div id="permStepBox" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.88);z-index:999;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#111827;padding:24px;border-radius:22px;width:100%;max-width:360px;text-align:center">
+    <p id="permStepCount" style="font-size:12px;color:#60a5fa;font-weight:800;letter-spacing:1px">STEP 1 OF 5</p>
+    <div id="permStepIcon" style="font-size:56px;margin:12px 0">🔔</div>
+    <h2 id="permStepTitle" style="margin:0">Notifications</h2>
+    <p id="permStepDesc" style="color:#9ca3af;font-size:14px;margin:10px 0 16px;line-height:1.5">We will notify you when someone sends you a message.</p>
+    <div style="height:6px;background:#1f2937;border-radius:10px;overflow:hidden;margin-bottom:16px"><div id="permProgress" style="height:100%;width:20%;background:linear-gradient(90deg,#3b82f6,#a855f7)"></div></div>
+    <button onclick="askCurrentPerm()" style="width:100%;padding:14px;background:#2563eb;color:white;border:none;border-radius:12px;font-weight:bold;font-size:16px">Allow</button>
+    <button onclick="skipCurrentPerm()" style="width:100%;padding:12px;background:transparent;color:#9ca3af;border:none;margin-top:4px;font-size:14px">Skip for now</button>
+  </div>
+</div>
+
 <script>
 const firebaseConfig={apiKey:"AIzaSyBV_RH8qpcF6wbq72P8-QeD8RTgKai5ZP8",authDomain:"talk-point-3a5eb.firebaseapp.com",databaseURL:"https://talk-point-3a5eb-default-rtdb.firebaseio.com",projectId:"talk-point-3a5eb",storageBucket:"talk-point-3a5eb.firebasestorage.app",messagingSenderId:"754033734717",appId:"1:754033734717:web:457fac0735606ae7492654",measurementId:"G-8FM09GRS9N"};
 firebase.initializeApp(firebaseConfig);
@@ -428,7 +442,7 @@ function logout(){if(confirm('Logout? Your profile will reset to Guest.')){local
 updateProfileUI();applyWallpaper();updateBell();syncSettingsUI();
 </script>
 <script>
-// PWA INSTALL FIX - SAME ICON EVERYWHERE
+// PWA INSTALL FIX
 let deferredPrompt=null;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;let b=document.getElementById('installBanner');if(b)b.classList.add('show');let l=document.getElementById('installLabel');if(l)l.innerText='Install ›';});
@@ -450,5 +464,52 @@ setInterval(()=>{
   });
 },300);
 </script>
+<script>
+// ===== ONE BY ONE PERMISSION LOGIC =====
+let permSteps = [
+  {icon:'🔔', title:'Notifications', desc:'We will notify you when someone sends you a message or mentions you.', type:'notif'},
+  {icon:'📷', title:'Camera', desc:'To take a photo and send it in chat, and to change your profile photo.', type:'camera'},
+  {icon:'🎤', title:'Microphone', desc:'To send voice messages and for video calls in future.', type:'mic'},
+  {icon:'🖼️', title:'Photos & Files', desc:'To send photos / videos from your gallery and save photos from chat.', type:'photos'},
+  {icon:'📍', title:'Location', desc:'To show your city in your profile and to find people near you. Your exact location is never shared publicly.', type:'location'},
+];
+let permIndex = 0;
+function showPermStep(){
+  if(permIndex >= permSteps.length){
+    document.getElementById('permStepBox').style.display='none';
+    localStorage.setItem('perm_asked','yes');
+    return;
+  }
+  let s = permSteps[permIndex];
+  document.getElementById('permStepCount').innerText = 'STEP ' + (permIndex+1) + ' OF ' + permSteps.length;
+  document.getElementById('permStepIcon').innerText = s.icon;
+  document.getElementById('permStepTitle').innerText = s.title;
+  document.getElementById('permStepDesc').innerText = s.desc;
+  document.getElementById('permProgress').style.width = ((permIndex+1)/permSteps.length*100) + '%';
+  document.getElementById('permStepBox').style.display='flex';
+}
+async function askCurrentPerm(){
+  let type = permSteps[permIndex].type;
+  try{
+    if(type==='notif' && "Notification" in window){ await Notification.requestPermission(); }
+    if(type==='camera' && navigator.mediaDevices){ try{ let st = await navigator.mediaDevices.getUserMedia({video:true}); st.getTracks().forEach(t=>t.stop()); }catch(e){} }
+    if(type==='mic' && navigator.mediaDevices){ try{ let st = await navigator.mediaDevices.getUserMedia({audio:true}); st.getTracks().forEach(t=>t.stop()); }catch(e){} }
+    if(type==='photos'){ /* Web: gallery opens via file picker when you tap Attach, no system popup */ }
+    if(type==='location' && navigator.geolocation){ navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:5000}); }
+  }catch(e){}
+  permIndex++;
+  showPermStep();
+}
+function skipCurrentPerm(){
+  permIndex++;
+  showPermStep();
+}
+setTimeout(()=>{
+  if(!localStorage.getItem('perm_asked')){
+    permIndex = 0;
+    showPermStep();
+  }
+}, 1200);
+</script>
 </body>
-</html>
+                                                                                                                            </html>
